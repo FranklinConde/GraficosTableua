@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns="http://www.tableau.com/xml/extension_manifest" manifest-version="1.0">
+	<worksheet-extension id="com.tuempresa.treegrid" extension-version="1.0.0">
+		<default-locale>es_ES</default-locale>
+		<name>Graficos</name>
+		<description>Graficos</description>
+		<author name="Franklin" email="fgonzalezc@lafise.com" organization="LAFISE" website="https://www.tuweb.com" />
+		<min-api-version>1.11</min-api-version>
+
+		<source-location>
+			<url>http://localhost:8080/index.html</url>
+		</source-location>
+
+		<icon>iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAAZdEVYdFNvZnR3YXJlAFBhaW50Lk5FVCB2My41LjbQg61aAAAADUlEQVQYV2NgYGD4DwABBAEAcCBlCwAAAABJRU5ErkJggg==</icon>
+
+		<permissions>
+			<permission>full data</permission>
+		</permissions>
+
+		<context-menu>
+			<configure-context-menu-item />
+		</context-menu>
+		
+		<encoding id="ejeX">
+			<display-name>Eje X (Fechas / Textos)</display-name>
+		</encoding>
+
+		<encoding id="color">
+			<display-name>Color (Categoría para Apilar)</display-name>
+		</encoding>
+
+		<encoding id="ejeY">
+			<display-name>Eje Y (Valores/Montos)</display-name>
+		</encoding>
+
+	</worksheet-extension>
+</manifest>

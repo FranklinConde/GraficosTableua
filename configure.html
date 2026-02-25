@@ -1,0 +1,683 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Configuración Dinámica Completa</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/gh/tableau/extensions-api@master/lib/tableau.extensions.1.latest.js"></script>
+    <style>
+        .seccion-condicional {
+            display: none;
+        }
+
+        .visible {
+            display: block;
+        }
+
+        .border-pie {
+            border-left: 4px solid #ffc107 !important;
+        }
+
+        .border-funnel {
+            border-left: 4px solid #6f42c1 !important;
+        }
+
+        .small-label {
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+
+        .micro-label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 2px;
+        }
+    </style>
+</head>
+<body class="bg-light p-3">
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">⚙️ Configuración del Gráfico</h5>
+        </div>
+        <div class="card-body" style="max-height: 550px; overflow-y: auto;">
+            <form id="formulario-config">
+
+                <div class="bg-white p-2 border rounded mb-3">
+                    <h6 class="fw-bold text-primary small mb-2">📋 Asignación de Campos</h6>
+                    <div class="mb-2">
+                        <label class="small-label">Eje X / Sectores (Pie/Funnel):</label>
+                        <select class="form-select form-select-sm" id="selectFecha"></select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="small-label">Desglose (Categoría):</label>
+                        <select class="form-select form-select-sm" id="selectCategoria"></select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="small-label">Medida Principal:</label>
+                        <select class="form-select form-select-sm" id="selectMedidaPrincipal"></select>
+                    </div>
+                    <div id="divMedidaComp" class="mb-2">
+                        <label class="small-label text-success">Medida Comparativa (Bar/Line):</label>
+                        <select class="form-select form-select-sm border-success" id="selectMedidaComparativa"></select>
+                    </div>
+                    <div class="form-check form-switch mt-3 mb-2">
+                        <input class="form-check-input" type="checkbox" id="checkDegradadoGlobal">
+                        <label class="small-label text-danger">Activar Degradado Global</label>
+                    </div>
+                    <div class="mb-0">
+                        <label class="small-label text-danger">Visualización Principal:</label>
+                        <select class="form-select form-select-sm border-danger" id="selectTipoGrafico">
+                            <option value="bar">Gráfico de Barras</option>
+                            <option value="line">Gráfico de Líneas</option>
+                            <option value="pie">Gráfico de Pie / Donut</option>
+                            <option value="funnel">Gráfico de Embudo (Funnel)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="bg-white p-2 border rounded mb-3" style="border-left: 4px solid #17a2b8 !important;">
+                    <h6 class="fw-bold text-info small mb-2">🎨 Tema Visual (ECharts)</h6>
+                    <div class="mb-0">
+                        <label class="small-label">Nombre del archivo (sin .json):</label>
+                        <input type="text" class="form-control form-control-sm" id="inputNombreTema" placeholder="Ej: LAFISE, dark, tema">
+                    </div>
+                </div>
+
+                <div class="bg-white p-2 border rounded mb-3">
+                    <h6 class="fw-bold text-secondary small mb-2">🏷️ Opciones de Leyenda</h6>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="small-label">Posición Leyenda</label>
+                            <select class="form-select form-select-sm" id="legendPosition">
+                                <option value="top" selected>Superior (Top)</option>
+                                <option value="bottom">Inferior (Bottom)</option>
+                                <option value="left">Izquierda (Left)</option>
+                                <option value="right">Derecha (Right)</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <div class="form-check form-switch mt-4">
+                                <input class="form-check-input" type="checkbox" id="checkLegendScroll">
+                                <label class="small-label">Scrollable (Larga)</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="seccionFunnel" class="seccion-condicional bg-white p-2 border rounded mb-3 border-funnel">
+                    <h6 class="fw-bold text-purple small mb-2" style="color: #6f42c1;">🌪️ Ajustes de Embudo</h6>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="small-label">Orden (Sort)</label>
+                            <select class="form-select form-select-sm" id="selectFunnelSort">
+                                <option value="descending" selected>Descendente</option>
+                                <option value="ascending">Ascendente</option>
+                                <option value="none">Original (None)</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="small-label">Espacio (Gap)</label>
+                            <input type="number" class="form-control form-control-sm" id="inputFunnelGap" value="2">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="seccionPie" class="seccion-condicional bg-white p-2 border rounded mb-3 border-pie">
+                    <h6 class="fw-bold text-warning small mb-2">🍰 Ajustes de Pie / Dona</h6>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="small-label">Radio Int. (%)</label>
+                            <input type="number" class="form-control form-control-sm" id="inputPieInner" value="40">
+                        </div>
+                        <div class="col-6">
+                            <label class="small-label">Radio Ext. (%)</label>
+                            <input type="number" class="form-control form-control-sm" id="inputPieOuter" value="70">
+                        </div>
+                    </div>
+                    <div class="form-check form-switch mb-1">
+                        <input class="form-check-input" type="checkbox" id="checkMostrarLabelsPie" checked>
+                        <label class="small-label text-primary">Mostrar Etiquetas en Pie</label>
+                    </div>
+                    <div class="form-check form-switch mb-1">
+                        <input class="form-check-input" type="checkbox" id="checkPieModerno">
+                        <label class="small-label text-success">Diseño Moderno (Bordes y Centro)</label>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="checkRoseType">
+                        <label class="small-label">Modo Rosa (Nightingale)</label>
+                    </div>
+                </div>
+
+                <div id="seccionCartesiana">
+
+                    <div class="bg-white p-2 border rounded mb-2 border-primary">
+                        <label class="small-label text-primary">Nombre Personalizado para Eje Y:</label>
+                        <input type="text" class="form-control form-control-sm" id="inputNombreEjeY" placeholder="Ej: Ventas en USD (o dejar vacío)">
+                    </div>
+
+                    <div class="row mb-2 mt-2">
+                        <div class="col-6">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="checkHorizontal">
+                                <label class="small-label">Modo Horizontal</label>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="checkFondo">
+                                <label class="small-label">Fondo (Pista)</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row mb-2">
+                        <div class="col-6">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="checkToolbox">
+                                <label class="small-label">Herramientas</label>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="checkStack">
+                                <label class="small-label">Apilar Medidas</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="seccionLineas" class="seccion-condicional bg-white p-2 border rounded mb-3">
+                        <h6 class="fw-bold text-info small mb-2">📈 Ajustes de Línea</h6>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="checkSuavizado">
+                                    <label class="small-label">Suavizado</label>
+                                </div>
+                            </div>
+                            <div class="col-6 border-start">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="checkMarkPoint">
+                                    <label class="small-label">Máx/Mín</label>
+                                </div>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="checkMarkLine">
+                                    <label class="small-label">Promedio</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="border-top pt-2 mt-2">
+                            <div class="row g-2 mb-2">
+                                <div class="col-8">
+                                    <label class="small-label">Símbolo Principal</label>
+                                    <select class="form-select form-select-sm" id="selectSymbol">
+                                        <option value="none">Ninguno</option>
+                                        <option value="emptyCircle" selected>Círculo Vacío</option>
+                                        <option value="circle">Círculo Lleno</option>
+                                        <option value="emptyRect">Cuadrado Vacío</option>
+                                        <option value="rect">Cuadrado Lleno</option>
+                                        <option value="emptyRoundRect">C. Redondo Vacío</option>
+                                        <option value="roundRect">C. Redondo Lleno</option>
+                                        <option value="emptyTriangle">Triángulo Vacío</option>
+                                        <option value="triangle">Triángulo Lleno</option>
+                                        <option value="emptyDiamond">Rombo Vacío</option>
+                                        <option value="diamond">Rombo Lleno</option>
+                                        <option value="emptyPin">Pin Vacío</option>
+                                        <option value="pin">Pin Lleno</option>
+                                        <option value="emptyArrow">Flecha Vacía</option>
+                                        <option value="arrow">Flecha Llena</option>
+                                    </select>
+                                </div>
+                                <div class="col-4">
+                                    <label class="small-label">Tamaño</label>
+                                    <input type="number" class="form-control form-control-sm" id="inputSymbolSize" value="10">
+                                </div>
+                                <div class="col-12">
+                                    <label class="small-label">Tipo Línea</label>
+                                    <select class="form-select form-select-sm" id="selectLineType">
+                                        <option value="solid">Sólida</option>
+                                        <option value="dashed">Dashed</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-check form-switch border-top pt-1">
+                            <input class="form-check-input" type="checkbox" id="checkBoundaryGap">
+                            <label class="small-label">Gap Off</label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-2 border rounded mb-3">
+                        <div class="row mb-2">
+                            <div class="col-6">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="checkOcultarX">
+                                    <label class="small-label">Ocultar X</label>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="checkOcultarY">
+                                    <label class="small-label">Ocultar Y</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="checkIncludeZero" checked>
+                            <label class="small-label text-primary">Incluir Cero</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="divEjeXContainer">
+                    <hr>
+                    <h6 class="fw-bold mb-3">📅 Estilo Eje X / Smart Date</h6>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="small-label">Color</label>
+                            <input type="color" class="form-control form-control-color w-100" id="xAxisLabelColor" value="#666666">
+                        </div>
+                        <div class="col-6">
+                            <label class="small-label">Tamaño</label>
+                            <input type="number" class="form-control form-control-sm" id="xAxisLabelFontSize" value="11">
+                        </div>
+                    </div>
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" id="checkSmartDate">
+                        <label class="small-label">Auto-Formato YYYYMM</label>
+                    </div>
+                </div>
+
+                <hr>
+                <h6 class="fw-bold mb-3">📍 Etiquetas y Formato de Valores</h6>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="small-label text-success">Formato Numérico</label>
+                        <select class="form-select form-select-sm border-success" id="selectFormatoNumerico">
+                            <option value="numero" selected>Número (1,234)</option>
+                            <option value="porcentaje">Porcentaje (1,234%)</option>
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="small-label text-success">Decimales</label>
+                        <input type="number" class="form-control form-control-sm border-success" id="inputDecimales" value="0" min="0" max="5">
+                    </div>
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="small-label">Color Texto</label>
+                        <input type="color" class="form-control form-control-color w-100" id="labelColor" value="#FFFFFF">
+                    </div>
+                    <div class="col-6">
+                        <label class="small-label text-danger">Tamaño Letra</label>
+                        <input type="number" class="form-control form-control-sm border-danger" id="inputLabelFontSize" value="12">
+                    </div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="small-label">Position</label>
+                        <select class="form-select form-select-sm" id="labelPosition">
+                            <option value="left">left</option>
+                            <option value="right">right</option>
+                            <option value="top">top</option>
+                            <option value="bottom">bottom</option>
+                            <option value="inside" selected>inside</option>
+                            <option value="insideTop">insideTop</option>
+                            <option value="insideLeft">insideLeft</option>
+                            <option value="insideRight">insideRight</option>
+                            <option value="insideBottom">insideBottom</option>
+                            <option value="outside">outside</option>
+                            <option value="center">center</option>
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="small-label">Align</label>
+                        <select class="form-select form-select-sm" id="labelAlign">
+                            <option value="left">left</option>
+                            <option value="center" selected>center</option>
+                            <option value="right">right</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="small-label">Rotate</label>
+                        <input type="number" class="form-control form-control-sm" id="labelRotate" value="0">
+                    </div>
+                    <div class="col-6">
+                        <label class="small-label">Distance</label>
+                        <input type="number" class="form-control form-control-sm" id="labelDistance" value="15">
+                    </div>
+                </div>
+
+                <hr>
+                <h6 class="fw-bold mb-3">🎨 Colores por Categoría</h6>
+                <div id="contenedorColoresCategorias" class="row g-2 mb-3"></div>
+
+                <div id="divDualesContainer">
+                    <hr>
+                    <h6 class="fw-bold mb-3">📈 Líneas Duales (Ajustes por Medida)</h6>
+
+                    <div class="form-check form-switch mb-3 bg-white p-2 border rounded">
+                        <input class="form-check-input ms-1" type="checkbox" id="checkSyncAxes">
+                        <label class="small-label text-primary ms-2">Sincronizar Ejes (Misma Escala)</label>
+                    </div>
+
+                    <div id="contenedorConfigLineas" class="row g-2 mb-3"></div>
+                </div>
+
+                <div class="d-grid gap-2 mt-4 pb-4">
+                    <button type="button" class="btn btn-success" id="btnGuardar">Guardar y Aplicar</button>
+                    <button type="button" class="btn btn-outline-secondary" id="btnCancelar">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            tableau.extensions.initializeDialogAsync().then(() => {
+                const settings = tableau.extensions.settings.getAll();
+                const worksheet = tableau.extensions.worksheetContent.worksheet;
+                const selectTipo = document.getElementById('selectTipoGrafico');
+
+                const updateUI = () => {
+                    const t = selectTipo.value;
+                    const esPie = (t === 'pie');
+                    const esFunnel = (t === 'funnel');
+                    const esRadial = (esPie || esFunnel);
+
+                    document.getElementById('seccionLineas').classList.toggle('visible', t === 'line');
+                    document.getElementById('seccionPie').classList.toggle('visible', esPie);
+                    document.getElementById('seccionFunnel').classList.toggle('visible', esFunnel);
+
+                    document.getElementById('seccionCartesiana').classList.toggle('d-none', esRadial);
+                    document.getElementById('divMedidaComp').classList.toggle('d-none', esRadial);
+                    document.getElementById('divDualesContainer').classList.toggle('d-none', esRadial);
+                    document.getElementById('divEjeXContainer').classList.toggle('d-none', esRadial);
+                };
+
+                selectTipo.addEventListener('change', updateUI);
+                if (settings.chartType) selectTipo.value = settings.chartType;
+                updateUI();
+
+                // CARGAR VALORES GLOBALES
+                document.getElementById('inputNombreTema').value = settings.nombreTema || "";
+                document.getElementById('inputNombreEjeY').value = settings.nombreEjeY || "";
+                document.getElementById('checkSyncAxes').checked = settings.syncAxes === 'true'; // NUEVO
+
+                document.getElementById('checkDegradadoGlobal').checked = settings.esDegradadoGlobal === 'true';
+                document.getElementById('inputLabelFontSize').value = settings.labelFontSizeGlobal || "12";
+                document.getElementById('legendPosition').value = settings.legendPosition || "top";
+                document.getElementById('checkLegendScroll').checked = settings.legendScroll === 'true';
+
+                document.getElementById('selectFormatoNumerico').value = settings.formatoNumerico || "numero";
+                document.getElementById('inputDecimales').value = settings.cantidadDecimales || "0";
+
+                document.getElementById('selectFunnelSort').value = settings.funnelSort || "descending";
+                document.getElementById('inputFunnelGap').value = settings.funnelGap || "2";
+
+                document.getElementById('checkHorizontal').checked = settings.esHorizontal === 'true';
+                document.getElementById('checkFondo').checked = settings.mostrarFondo === 'true';
+                document.getElementById('checkToolbox').checked = settings.mostrarToolbox === 'true';
+                document.getElementById('checkStack').checked = settings.esStack === 'true';
+                document.getElementById('checkSuavizado').checked = settings.esSuavizado === 'true';
+                document.getElementById('checkSmartDate').checked = settings.formatoFechaSmart === 'true';
+                document.getElementById('checkOcultarX').checked = settings.ocultarEjeX === 'true';
+                document.getElementById('checkOcultarY').checked = settings.ocultarEjeY === 'true';
+                document.getElementById('checkMarkPoint').checked = settings.showMarkPoint === 'true';
+                document.getElementById('checkMarkLine').checked = settings.showMarkLine === 'true';
+                document.getElementById('checkBoundaryGap').checked = settings.boundaryGap === 'true';
+                document.getElementById('checkIncludeZero').checked = settings.includeZero !== 'false';
+
+                document.getElementById('inputPieInner').value = settings.pieInner || "40";
+                document.getElementById('inputPieOuter').value = settings.pieOuter || "70";
+                document.getElementById('checkPieModerno').checked = settings.esPieModerno === 'true';
+                document.getElementById('checkMostrarLabelsPie').checked = settings.mostrarLabelsPie !== 'false';
+                document.getElementById('checkRoseType').checked = settings.esRosa === 'true';
+
+                if (settings.symbolShape) document.getElementById('selectSymbol').value = settings.symbolShape;
+                if (settings.symbolSize) document.getElementById('inputSymbolSize').value = settings.symbolSize;
+                if (settings.lineType) document.getElementById('selectLineType').value = settings.lineType;
+                if (settings.xAxisLabelColor) document.getElementById('xAxisLabelColor').value = settings.xAxisLabelColor;
+                if (settings.xAxisLabelFontSize) document.getElementById('xAxisLabelFontSize').value = settings.xAxisLabelFontSize;
+                if (settings.labelColor) document.getElementById('labelColor').value = settings.labelColor;
+                if (settings.labelPosition) document.getElementById('labelPosition').value = settings.labelPosition;
+                if (settings.labelAlign) document.getElementById('labelAlign').value = settings.labelAlign;
+                if (settings.labelRotate) document.getElementById('labelRotate').value = settings.labelRotate;
+                if (settings.labelDistance) document.getElementById('labelDistance').value = settings.labelDistance;
+
+                worksheet.getSummaryDataAsync().then(dataTable => {
+                    const selFecha = document.getElementById('selectFecha');
+                    const selCat = document.getElementById('selectCategoria');
+                    const selMed = document.getElementById('selectMedidaPrincipal');
+                    const selMedComp = document.getElementById('selectMedidaComparativa');
+
+                    selFecha.innerHTML = '';
+                    selCat.innerHTML = '<option value="">(Ninguno)</option>';
+                    selMed.innerHTML = '';
+                    selMedComp.innerHTML = '<option value="">(Ninguno)</option>';
+
+                    dataTable.columns.forEach(col => {
+                        const opt = `<option value="${col.fieldName}">${col.fieldName}</option>`;
+                        selFecha.insertAdjacentHTML('beforeend', opt);
+                        selCat.insertAdjacentHTML('beforeend', opt);
+                        if (col.dataType === 'float' || col.dataType === 'int') {
+                            selMed.insertAdjacentHTML('beforeend', opt);
+                            selMedComp.insertAdjacentHTML('beforeend', opt);
+                        }
+                    });
+
+                    if (settings.campoFecha) selFecha.value = settings.campoFecha;
+                    if (settings.campoCategoria) selCat.value = settings.campoCategoria;
+                    if (settings.medidaPrincipal) selMed.value = settings.medidaPrincipal;
+                    if (settings.medidaComparativa) selMedComp.value = settings.medidaComparativa;
+
+                    const renderDinamicos = () => {
+                        const c = selCat.value;
+                        const mc = selMedComp.value;
+                        const contL = document.getElementById('contenedorConfigLineas');
+                        contL.innerHTML = '';
+
+                        dataTable.columns.forEach(col => {
+                            if (col.fieldName !== selFecha.value && col.fieldName !== selMed.value && col.fieldName !== c && col.fieldName !== mc && (col.dataType === 'float' || col.dataType === 'int')) {
+
+                                const nomG = settings['lineName_' + col.fieldName] || '';
+                                const colG = settings['lineColor_' + col.fieldName] || '#b6d634';
+                                const lblCol = settings['lineLabelColor_' + col.fieldName] || '#FFFFFF';
+                                const lblSize = settings['lineLabelFontSize_' + col.fieldName] || '12';
+                                const lblPos = settings['lineLabelPosition_' + col.fieldName] || 'top';
+                                const lblAlign = settings['lineLabelAlign_' + col.fieldName] || 'center';
+                                const lblRot = settings['lineLabelRotate_' + col.fieldName] || '0';
+                                const lblSymbol = settings['lineSymbol_' + col.fieldName] || 'emptyCircle';
+                                const showArea = settings['lineArea_' + col.fieldName] === 'true' ? 'checked' : '';
+
+                                contL.insertAdjacentHTML('beforeend', `
+                                        <div class="col-12 border rounded bg-light p-2 mb-2 border-secondary">
+                                            <label class="small-label fw-bold text-dark mb-1">▶ ${col.fieldName}</label>
+
+                                            <div class="row g-1 mb-2">
+                                                <div class="col-8">
+                                                    <label class="micro-label">Nombre Leyenda</label>
+                                                    <input type="text" class="form-control form-control-sm input-line-nombre" data-medida="${col.fieldName}" value="${nomG}">
+                                                </div>
+                                                <div class="col-4">
+                                                    <label class="micro-label">Color Línea</label>
+                                                    <input type="color" class="form-control form-control-color w-100 input-line-color" data-medida="${col.fieldName}" value="${colG}">
+                                                </div>
+                                            </div>
+
+                                            <div class="row g-1 mb-2">
+                                                <div class="col-6">
+                                                    <label class="micro-label">Color Texto (Label)</label>
+                                                    <input type="color" class="form-control form-control-color w-100 input-line-labelColor" data-medida="${col.fieldName}" value="${lblCol}">
+                                                </div>
+                                                <div class="col-6">
+                                                    <label class="micro-label">Tamaño Letra</label>
+                                                    <input type="number" class="form-control form-control-sm input-line-labelFontSize" data-medida="${col.fieldName}" value="${lblSize}">
+                                                </div>
+                                            </div>
+
+                                            <div class="row g-1 mb-2">
+                                                <div class="col-4">
+                                                    <label class="micro-label">Position</label>
+                                                    <select class="form-select form-select-sm input-line-labelPosition" data-medida="${col.fieldName}">
+                                                        <option value="top" ${lblPos === 'top' ? 'selected' : ''}>top</option>
+                                                        <option value="bottom" ${lblPos === 'bottom' ? 'selected' : ''}>bottom</option>
+                                                        <option value="left" ${lblPos === 'left' ? 'selected' : ''}>left</option>
+                                                        <option value="right" ${lblPos === 'right' ? 'selected' : ''}>right</option>
+                                                        <option value="inside" ${lblPos === 'inside' ? 'selected' : ''}>inside</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-4">
+                                                    <label class="micro-label">Align</label>
+                                                    <select class="form-select form-select-sm input-line-labelAlign" data-medida="${col.fieldName}">
+                                                        <option value="left" ${lblAlign === 'left' ? 'selected' : ''}>left</option>
+                                                        <option value="center" ${lblAlign === 'center' ? 'selected' : ''}>center</option>
+                                                        <option value="right" ${lblAlign === 'right' ? 'selected' : ''}>right</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-4">
+                                                    <label class="micro-label">Rotate</label>
+                                                    <input type="number" class="form-control form-control-sm input-line-labelRotate" data-medida="${col.fieldName}" value="${lblRot}">
+                                                </div>
+                                            </div>
+
+                                            <div class="row g-1 border-top pt-1 mt-1">
+                                                <div class="col-6">
+                                                    <div class="form-check form-switch mb-0 mt-1">
+                                                        <input class="form-check-input input-line-area" type="checkbox" data-medida="${col.fieldName}" ${showArea}>
+                                                        <label class="micro-label ms-1" style="font-size: 0.75rem;">Mostrar Sombra</label>
+                                                    </div>
+                                                </div>
+                                                <div class="col-6">
+                                                    <label class="micro-label">Símbolo (Línea)</label>
+                                                    <select class="form-select form-select-sm input-line-symbol" data-medida="${col.fieldName}">
+                                                        <option value="none" ${lblSymbol === 'none' ? 'selected' : ''}>Ninguno</option>
+                                                        <option value="emptyCircle" ${lblSymbol === 'emptyCircle' ? 'selected' : ''}>Círculo Vacío</option>
+                                                        <option value="circle" ${lblSymbol === 'circle' ? 'selected' : ''}>Círculo</option>
+                                                        <option value="emptyRect" ${lblSymbol === 'emptyRect' ? 'selected' : ''}>Cuadrado Vacío</option>
+                                                        <option value="rect" ${lblSymbol === 'rect' ? 'selected' : ''}>Cuadrado</option>
+                                                        <option value="emptyRoundRect" ${lblSymbol === 'emptyRoundRect' ? 'selected' : ''}>C. Redondo Vacío</option>
+                                                        <option value="roundRect" ${lblSymbol === 'roundRect' ? 'selected' : ''}>C. Redondo</option>
+                                                        <option value="emptyTriangle" ${lblSymbol === 'emptyTriangle' ? 'selected' : ''}>Triángulo Vacío</option>
+                                                        <option value="triangle" ${lblSymbol === 'triangle' ? 'selected' : ''}>Triángulo</option>
+                                                        <option value="emptyDiamond" ${lblSymbol === 'emptyDiamond' ? 'selected' : ''}>Rombo Vacío</option>
+                                                        <option value="diamond" ${lblSymbol === 'diamond' ? 'selected' : ''}>Rombo</option>
+                                                        <option value="emptyPin" ${lblSymbol === 'emptyPin' ? 'selected' : ''}>Pin Vacío</option>
+                                                        <option value="pin" ${lblSymbol === 'pin' ? 'selected' : ''}>Pin</option>
+                                                        <option value="emptyArrow" ${lblSymbol === 'emptyArrow' ? 'selected' : ''}>Flecha Vacía</option>
+                                                        <option value="arrow" ${lblSymbol === 'arrow' ? 'selected' : ''}>Flecha</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </div>`);
+                            }
+                        });
+
+                        const contC = document.getElementById('contenedorColoresCategorias');
+                        contC.innerHTML = '';
+                        const idx = dataTable.columns.findIndex(col => col.fieldName === c);
+                        let cats = new Set();
+
+                        if (idx !== -1) {
+                            dataTable.data.forEach(fila => {
+                                if (fila[idx].formattedValue) cats.add(fila[idx].formattedValue);
+                            });
+                        } else {
+                            cats.add("Total");
+                        }
+
+                        if (mc && mc !== "") cats.add(mc);
+
+                        cats.forEach(cat => {
+                            const colG = settings['catColor_' + cat] || '#4e79a7';
+                            contC.insertAdjacentHTML('beforeend', `
+                                            <div class="col-6 mb-2">
+                                                <label class="small-label d-block text-truncate">${cat}</label>
+                                                <input type="color" class="form-control form-control-color w-100 input-cat-color" data-cat="${cat}" value="${colG}">
+                                            </div>`);
+                        });
+                    };
+
+                    selFecha.addEventListener('change', renderDinamicos);
+                    selMed.addEventListener('change', renderDinamicos);
+                    selCat.addEventListener('change', renderDinamicos);
+                    selMedComp.addEventListener('change', renderDinamicos);
+                    renderDinamicos();
+                });
+
+                document.getElementById('btnGuardar').addEventListener('click', () => {
+
+                    tableau.extensions.settings.set('nombreTema', document.getElementById('inputNombreTema').value.trim());
+                    tableau.extensions.settings.set('nombreEjeY', document.getElementById('inputNombreEjeY').value.trim());
+                    tableau.extensions.settings.set('syncAxes', document.getElementById('checkSyncAxes').checked.toString());
+
+                    tableau.extensions.settings.set('chartType', selectTipo.value);
+                    tableau.extensions.settings.set('campoFecha', document.getElementById('selectFecha').value);
+                    tableau.extensions.settings.set('campoCategoria', document.getElementById('selectCategoria').value);
+                    tableau.extensions.settings.set('medidaPrincipal', document.getElementById('selectMedidaPrincipal').value);
+                    tableau.extensions.settings.set('medidaComparativa', document.getElementById('selectMedidaComparativa').value);
+
+                    tableau.extensions.settings.set('esDegradadoGlobal', document.getElementById('checkDegradadoGlobal').checked.toString());
+                    tableau.extensions.settings.set('labelFontSizeGlobal', document.getElementById('inputLabelFontSize').value);
+                    tableau.extensions.settings.set('legendPosition', document.getElementById('legendPosition').value);
+                    tableau.extensions.settings.set('legendScroll', document.getElementById('checkLegendScroll').checked.toString());
+                    tableau.extensions.settings.set('formatoNumerico', document.getElementById('selectFormatoNumerico').value);
+                    tableau.extensions.settings.set('cantidadDecimales', document.getElementById('inputDecimales').value);
+
+                    tableau.extensions.settings.set('funnelSort', document.getElementById('selectFunnelSort').value);
+                    tableau.extensions.settings.set('funnelGap', document.getElementById('inputFunnelGap').value);
+
+                    tableau.extensions.settings.set('mostrarLabelsPie', document.getElementById('checkMostrarLabelsPie').checked.toString());
+                    tableau.extensions.settings.set('esHorizontal', document.getElementById('checkHorizontal').checked.toString());
+                    tableau.extensions.settings.set('esStack', document.getElementById('checkStack').checked.toString());
+                    tableau.extensions.settings.set('mostrarFondo', document.getElementById('checkFondo').checked.toString());
+                    tableau.extensions.settings.set('mostrarToolbox', document.getElementById('checkToolbox').checked.toString());
+                    tableau.extensions.settings.set('esSuavizado', document.getElementById('checkSuavizado').checked.toString());
+                    tableau.extensions.settings.set('formatoFechaSmart', document.getElementById('checkSmartDate').checked.toString());
+                    tableau.extensions.settings.set('ocultarEjeX', document.getElementById('checkOcultarX').checked.toString());
+                    tableau.extensions.settings.set('ocultarEjeY', document.getElementById('checkOcultarY').checked.toString());
+                    tableau.extensions.settings.set('showMarkPoint', document.getElementById('checkMarkPoint').checked.toString());
+                    tableau.extensions.settings.set('showMarkLine', document.getElementById('checkMarkLine').checked.toString());
+                    tableau.extensions.settings.set('boundaryGap', document.getElementById('checkBoundaryGap').checked.toString());
+                    tableau.extensions.settings.set('includeZero', document.getElementById('checkIncludeZero').checked.toString());
+
+                    tableau.extensions.settings.set('pieInner', document.getElementById('inputPieInner').value);
+                    tableau.extensions.settings.set('pieOuter', document.getElementById('inputPieOuter').value);
+                    tableau.extensions.settings.set('esPieModerno', document.getElementById('checkPieModerno').checked.toString());
+                    tableau.extensions.settings.set('esRosa', document.getElementById('checkRoseType').checked.toString());
+
+                    tableau.extensions.settings.set('symbolShape', document.getElementById('selectSymbol').value);
+                    tableau.extensions.settings.set('symbolSize', document.getElementById('inputSymbolSize').value);
+                    tableau.extensions.settings.set('lineType', document.getElementById('selectLineType').value);
+                    tableau.extensions.settings.set('xAxisLabelColor', document.getElementById('xAxisLabelColor').value);
+                    tableau.extensions.settings.set('xAxisLabelFontSize', document.getElementById('xAxisLabelFontSize').value);
+
+                    tableau.extensions.settings.set('labelColor', document.getElementById('labelColor').value);
+                    tableau.extensions.settings.set('labelPosition', document.getElementById('labelPosition').value);
+                    tableau.extensions.settings.set('labelAlign', document.getElementById('labelAlign').value);
+                    tableau.extensions.settings.set('labelRotate', document.getElementById('labelRotate').value);
+                    tableau.extensions.settings.set('labelDistance', document.getElementById('labelDistance').value);
+
+                    document.querySelectorAll('.input-line-nombre').forEach(i => tableau.extensions.settings.set('lineName_' + i.dataset.medida, i.value));
+                    document.querySelectorAll('.input-line-color').forEach(i => tableau.extensions.settings.set('lineColor_' + i.dataset.medida, i.value));
+                    document.querySelectorAll('.input-line-labelColor').forEach(i => tableau.extensions.settings.set('lineLabelColor_' + i.dataset.medida, i.value));
+                    document.querySelectorAll('.input-line-labelFontSize').forEach(i => tableau.extensions.settings.set('lineLabelFontSize_' + i.dataset.medida, i.value));
+                    document.querySelectorAll('.input-line-labelPosition').forEach(i => tableau.extensions.settings.set('lineLabelPosition_' + i.dataset.medida, i.value));
+                    document.querySelectorAll('.input-line-labelAlign').forEach(i => tableau.extensions.settings.set('lineLabelAlign_' + i.dataset.medida, i.value));
+                    document.querySelectorAll('.input-line-labelRotate').forEach(i => tableau.extensions.settings.set('lineLabelRotate_' + i.dataset.medida, i.value));
+                    document.querySelectorAll('.input-line-area').forEach(i => tableau.extensions.settings.set('lineArea_' + i.dataset.medida, i.checked.toString()));
+                    document.querySelectorAll('.input-line-symbol').forEach(i => tableau.extensions.settings.set('lineSymbol_' + i.dataset.medida, i.value));
+
+                    document.querySelectorAll('.input-cat-color').forEach(i => tableau.extensions.settings.set('catColor_' + i.dataset.cat, i.value));
+
+                    tableau.extensions.settings.saveAsync().then(() => tableau.extensions.ui.closeDialog("guardado"));
+                });
+
+                document.getElementById('btnCancelar').addEventListener('click', () => tableau.extensions.ui.closeDialog("cancel"));
+            });
+        });
+    </script>
+</body>
+</html>
